@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Kafile</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-role="">
+<div id="app">
+
+  <div class="screen active" id="screen-role">
+    <h1 data-i18n="appName">Kafile</h1>
+    <div class="subtitle" data-i18n="subtitle">Peer-to-peer tour tracker</div>
+    <button class="btn-large" id="btn-guide" data-i18n="imGuide">I'm a Guide</button>
+    <button class="btn-large secondary" id="btn-tourist" data-i18n="imTourist">I'm a Tourist</button>
+    <div class="lang-switch">
+      <button data-lang="en">EN</button>
+      <button data-lang="tr">TR</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-guide-wait">
+    <h2 data-i18n="yourRoomCode">Your Room Code</h2>
+    <div id="code-display">----</div>
+    <div id="qr-container"></div>
+    <div class="status-text" data-i18n="showQrToTourists">Show this QR or code to your tourists</div>
+    <div class="waiting-list" id="waiting-list"></div>
+    <button class="btn-large" id="btn-start-tour" data-i18n="startTour">Start Tour</button>
+    <button class="secondary" id="btn-guide-back" data-i18n="back" style="margin-top:8px;">Back</button>
+    <div class="lang-switch">
+      <button data-lang="en">EN</button>
+      <button data-lang="tr">TR</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-join">
+    <h2 data-i18n="enterRoomCode">Enter Room Code</h2>
+    <input id="code-input" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="----" enterkeyhint="done" autocomplete="off">
+    <button class="btn-large" id="btn-join" data-i18n="join" style="margin-top:16px;">Join</button>
+    <button class="secondary" id="btn-scan" data-i18n="scanQr">Scan QR Code</button>
+    <div class="scan-container"><video id="scan-video" playsinline muted></video></div>
+    <button class="secondary" id="btn-join-back" data-i18n="back" style="margin-top:8px;">Back</button>
+    <div class="lang-switch">
+      <button data-lang="en">EN</button>
+      <button data-lang="tr">TR</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screen-map">
+    <div id="map"></div>
+
+    <div class="top-bar">
+      <span class="room-badge" id="room-badge">----</span>
+      <span class="conn-status" id="conn-status">—</span>
+    </div>
+
+    <div id="alert-banner" style="display:none;"></div>
+
+    <!-- FIX #2: data-i18n kaldırıldı, iç span'a taşındı -->
+    <div id="distance-display">
+      <span><span data-i18n="distanceToGuide">Distance to guide</span>: <strong id="dist-val">--</strong></span>
+    </div>
+
+    <div class="fab-bar">
+      <button class="fab" id="btn-open-chat" title="Chat">💬</button>
+      <button class="fab tourist-only" id="btn-open-profile" title="Profile">👤</button>
+      <button class="fab guide-only" id="btn-open-alert" title="Alert distance">🔔</button>
+      <button class="fab guide-only" id="btn-open-tourists" title="Tourists">👥</button>
+    </div>
+
+    <div id="chat-sheet">
+      <div class="chat-header">
+        <span data-i18n="chat">Chat</span>
+        <button id="chat-close">✕</button>
+      </div>
+      <div id="chat-messages"></div>
+      <div class="chat-input-bar">
+        <input id="chat-input" data-i18n-placeholder="messagePlaceholder" placeholder="Message...">
+        <button id="chat-send" data-i18n="send">Send</button>
+      </div>
+    </div>
+
+    <div class="modal" id="modal-profile">
+      <div class="modal-panel">
+        <h3 data-i18n="myProfile">My Profile</h3>
+        <label data-i18n="firstName">First Name</label>
+        <input id="p-first" autocomplete="given-name">
+        <label data-i18n="lastName">Last Name</label>
+        <input id="p-last" autocomplete="family-name">
+        <label data-i18n="phone">Phone</label>
+        <input id="p-phone" type="tel" autocomplete="tel">
+        <div class="modal-actions">
+          <button class="secondary" data-close-modal data-i18n="cancel">Cancel</button>
+          <button id="p-save" data-i18n="save">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="modal-alert">
+      <div class="modal-panel">
+        <h3 data-i18n="alertDistanceTitle">Alert Distance</h3>
+        <label data-i18n="alertDistanceLabel">Distance in meters</label>
+        <input id="alert-dist-input" type="number" min="1" step="1">
+        <div class="modal-actions">
+          <button class="secondary" data-close-modal data-i18n="cancel">Cancel</button>
+          <button id="alert-dist-save" data-i18n="save">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="modal-tourists">
+      <div class="modal-panel">
+        <h3 data-i18n="tourists">Tourists</h3>
+        <div id="tourists-list"></div>
+        <div class="modal-actions">
+          <button class="secondary" data-close-modal data-i18n="close">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal" id="modal-tourist-detail">
+      <div class="modal-panel">
+        <h3 id="td-nickname">-</h3>
+        <label data-i18n="firstName">First Name</label>
+        <div id="td-first" style="padding:8px 0;">-</div>
+        <label data-i18n="lastName">Last Name</label>
+        <div id="td-last" style="padding:8px 0;">-</div>
+        <label data-i18n="phone">Phone</label>
+        <div id="td-phone" style="padding:8px 0;">-</div>
+        <div class="modal-actions">
+          <button class="secondary" data-close-modal data-i18n="close">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <div id="loading"><div class="spinner"></div></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>
